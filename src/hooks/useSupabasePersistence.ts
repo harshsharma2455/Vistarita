@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Node, Edge } from '@xyflow/react';
 import { Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+
+const LOCAL_STORAGE_KEY = 'vistarita-canvas';
 
 export function useSupabasePersistence(
     nodes: Node[],
@@ -22,8 +24,50 @@ export function useSupabasePersistence(
     const [canvasId, setCanvasId] = useState<string | null>(null);
     const [isLoaded, setIsLoaded] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const isLocalMode = !supabase;
+    const initialLoadDone = useRef(false);
 
-    // 1. Check Auth Sessionddfasdfs
+    // Local-only mode: load from localStorage and mark as ready
+    useEffect(() => {
+        if (!isLocalMode) return;
+        try {
+            const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (saved) {
+                const data = JSON.parse(saved);
+                if (data.nodes) setNodes(data.nodes);
+                if (data.edges) setEdges(data.edges);
+                if (data.settings) {
+                    if (data.settings.theme) setTheme(data.settings.theme);
+                    if (data.settings.gridType) setGridType(data.settings.gridType);
+                    if (typeof data.settings.showGrid === 'boolean') setShowGrid(data.settings.showGrid);
+                    if (typeof data.settings.snapToGrid === 'boolean') setSnapToGrid(data.settings.snapToGrid);
+                }
+            }
+        } catch (e) {
+            console.warn('Failed to load local canvas:', e);
+        }
+        initialLoadDone.current = true;
+        setIsLoaded(true);
+    }, []);
+
+    // Local-only mode: auto-save to localStorage
+    useEffect(() => {
+        if (!isLocalMode || !initialLoadDone.current) return;
+        const save = setTimeout(() => {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    nodes,
+                    edges,
+                    settings: { theme, gridType, showGrid, snapToGrid }
+                }));
+            } catch (e) {
+                console.warn('Failed to save local canvas:', e);
+            }
+        }, 1000);
+        return () => clearTimeout(save);
+    }, [nodes, edges, theme, gridType, showGrid, snapToGrid, isLocalMode]);
+
+    // 1. Check Auth Session (Supabase mode only)
     useEffect(() => {
         if (!supabase) return;
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -150,5 +194,5 @@ export function useSupabasePersistence(
         return () => clearTimeout(save);
     }, [nodes, edges, theme, gridType, showGrid, snapToGrid, session, canvasId, isLoaded]);
 
-    return { session, isLoaded, error };
+    return { session, isLoaded, error, isLocalMode };
 }

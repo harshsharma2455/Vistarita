@@ -24,7 +24,7 @@ import { nodeRegistry, getNodeTypes } from './registry/NodeRegistry';
 
 import { getTheme } from './registry/ThemeRegistry';
 import { SettingsPage } from './components/SettingsPage';
-import { Settings as SettingsIcon } from 'lucide-react';
+import { Settings as SettingsIcon, LogOut } from 'lucide-react';
 
 const nodeTypes = getNodeTypes() as any;
 
@@ -35,21 +35,6 @@ function App() {
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
     // Persistence hook moved below state declarations
-
-    if (!supabase) {
-        return (
-            <div className="w-full h-screen flex flex-col items-center justify-center bg-gray-100 p-8">
-                <h1 className="text-2xl font-bold text-red-600 mb-4">Configuration Required</h1>
-                <p className="text-gray-700 mb-4 text-center max-w-md">
-                    Please set up your Supabase credentials in the <code>.env</code> file.
-                </p>
-                <div className="bg-white p-4 rounded shadow text-sm font-mono text-gray-600">
-                    VITE_SUPABASE_URL=...<br />
-                    VITE_SUPABASE_ANON_KEY=...
-                </div>
-            </div>
-        );
-    }
 
 
     const onConnect = useCallback(
@@ -259,40 +244,60 @@ function App() {
         if (!files || files.length === 0) return;
 
         Array.from(files).forEach(async (file) => {
-            if (!supabase) return;
             const fileId = Math.random().toString(36).substr(2, 9);
             let newNode: Node | null = null;
 
-            // Upload to Supabase Storage
-            const fileName = `${Date.now()}-${file.name}`;
-            const { error } = await supabase.storage
-                .from('canvas-assets')
-                .upload(fileName, file);
+            // Try Supabase upload first, fall back to local data URLs
+            let fileUrl: string | null = null;
 
-            if (error) {
-                console.error('Upload failed:', error);
-                alert('Failed to upload file');
-                return;
+            if (supabase) {
+                const fileName = `${Date.now()}-${file.name}`;
+                const { error } = await supabase.storage
+                    .from('canvas-assets')
+                    .upload(fileName, file);
+
+                if (error) {
+                    console.error('Upload failed:', error);
+                    alert('Failed to upload file');
+                    return;
+                }
+
+                const { data: { publicUrl } } = supabase.storage
+                    .from('canvas-assets')
+                    .getPublicUrl(fileName);
+                fileUrl = publicUrl;
             }
 
-            const { data: { publicUrl } } = supabase.storage
-                .from('canvas-assets')
-                .getPublicUrl(fileName);
-
             if (file.type.startsWith('image/')) {
-                newNode = {
-                    id: fileId,
-                    type: 'image',
-                    position,
-                    data: { src: publicUrl, label: file.name },
-                };
-                setNodes((nds) => nds.concat(newNode!));
+                if (fileUrl) {
+                    newNode = {
+                        id: fileId,
+                        type: 'image',
+                        position,
+                        data: { src: fileUrl, label: file.name },
+                    };
+                    setNodes((nds) => nds.concat(newNode!));
+                } else {
+                    // Local mode: use data URL
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const node: Node = {
+                            id: fileId,
+                            type: 'image',
+                            position,
+                            data: { src: e.target?.result as string, label: file.name },
+                        };
+                        setNodes((nds) => nds.concat(node));
+                    };
+                    reader.readAsDataURL(file);
+                }
             } else if (file.type === 'application/pdf') {
+                const url = fileUrl || URL.createObjectURL(file);
                 newNode = {
                     id: fileId,
                     type: 'pdf',
                     position,
-                    data: { url: publicUrl, label: file.name },
+                    data: { url, label: file.name },
                 };
                 setNodes((nds) => nds.concat(newNode!));
             } else if (file.type === 'text/csv' || file.name.endsWith('.csv')) {
@@ -446,7 +451,7 @@ function App() {
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
     // Supabase Persistence Hook (Must be after state declarations)
-    const { session, isLoaded, error } = useSupabasePersistence(
+    const { session, isLoaded, error, isLocalMode } = useSupabasePersistence(
         nodes, edges, setNodes, setEdges,
         theme, setTheme,
         gridType, setGridType,
@@ -460,7 +465,7 @@ function App() {
     useEffect(() => { localStorage.setItem('gridType', gridType); }, [gridType]);
     const activeTheme = getTheme(theme);
 
-    if (!session) {
+    if (!isLocalMode && !session) {
         return <Auth />;
     }
 
@@ -521,13 +526,24 @@ function App() {
             />
 
             {/* Settings Toggle Button (Bottom Left) */}
-            <button
-                onClick={() => setIsSettingsOpen(true)}
-                className="fixed bottom-4 left-4 z-40 p-3 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 border backdrop-blur-md bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--sidebar-border)] hover:brightness-110"
-                title="Settings"
-            >
-                <SettingsIcon size={24} />
-            </button>
+            <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2">
+                <button
+                    onClick={() => setIsSettingsOpen(true)}
+                    className="p-3 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 border backdrop-blur-md bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--sidebar-border)] hover:brightness-110"
+                    title="Settings"
+                >
+                    <SettingsIcon size={24} />
+                </button>
+                {session && supabase && (
+                    <button
+                        onClick={() => supabase!.auth.signOut()}
+                        className="p-3 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 border backdrop-blur-md bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--sidebar-border)] hover:brightness-110"
+                        title="Sign Out"
+                    >
+                        <LogOut size={24} />
+                    </button>
+                )}
+            </div>
 
             {/* Sidebar */}
             <Sidebar
