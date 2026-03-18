@@ -13,62 +13,60 @@ type ContextMenuProps = {
 };
 
 export const ContextMenu = memo(({ x, y, onCopy, onPaste, onDuplicate, onDelete, onClose, hasSelection }: ContextMenuProps) => {
+    const itemClass = "w-full px-3 py-2 text-left text-[13px] flex items-center gap-2.5 rounded-lg transition-colors duration-150 disabled:opacity-30 disabled:cursor-not-allowed";
+    const itemHover = "hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)]";
+    const shortcutClass = "ml-auto text-[11px] opacity-40 font-mono";
+
     return (
         <div
-            className="absolute z-50 bg-white/90 backdrop-blur-md border border-white/50 shadow-xl rounded-xl overflow-hidden min-w-[180px] py-1 animate-in fade-in zoom-in-95 duration-100"
-            style={{ top: y, left: x }}
+            className="absolute z-50 border shadow-xl shadow-black/[0.08] rounded-xl overflow-hidden min-w-[180px] p-1 animate-scale-in"
+            style={{
+                top: y,
+                left: x,
+                backgroundColor: 'var(--sidebar-bg)',
+                borderColor: 'var(--sidebar-border)',
+                color: 'var(--sidebar-fg)',
+            }}
             onClick={(e) => {
                 e.stopPropagation();
                 onClose();
             }}
         >
             <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onCopy();
-                }}
+                onClick={(e) => { e.stopPropagation(); onCopy(); }}
                 disabled={!hasSelection}
-                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`${itemClass} ${itemHover}`}
             >
-                <Copy size={14} />
+                <Copy size={14} strokeWidth={1.8} />
                 <span>Copy</span>
-                <span className="ml-auto text-xs text-gray-400">Ctrl+C</span>
+                <span className={shortcutClass}>Ctrl+C</span>
             </button>
             <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onPaste();
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2"
+                onClick={(e) => { e.stopPropagation(); onPaste(); }}
+                className={`${itemClass} ${itemHover}`}
             >
-                <Clipboard size={14} />
+                <Clipboard size={14} strokeWidth={1.8} />
                 <span>Paste</span>
-                <span className="ml-auto text-xs text-gray-400">Ctrl+V</span>
+                <span className={shortcutClass}>Ctrl+V</span>
             </button>
             <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onDuplicate();
-                }}
+                onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
                 disabled={!hasSelection}
-                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`${itemClass} ${itemHover}`}
             >
-                <CopyPlus size={14} />
+                <CopyPlus size={14} strokeWidth={1.8} />
                 <span>Duplicate</span>
-                <span className="ml-auto text-xs text-gray-400">Ctrl+D</span>
+                <span className={shortcutClass}>Ctrl+D</span>
             </button>
-            <div className="h-px bg-gray-100 my-1" />
+            <div className="h-px bg-[var(--sidebar-border)] mx-1 my-0.5 opacity-40" />
             <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onDelete();
-                }}
+                onClick={(e) => { e.stopPropagation(); onDelete(); }}
                 disabled={!hasSelection}
-                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`${itemClass} text-red-500 hover:bg-red-500/10 hover:text-red-500`}
             >
-                <Trash2 size={14} />
+                <Trash2 size={14} strokeWidth={1.8} />
                 <span>Delete</span>
-                <span className="ml-auto text-xs text-red-300">Del</span>
+                <span className={`${shortcutClass} text-red-400`}>Del</span>
             </button>
         </div>
     );

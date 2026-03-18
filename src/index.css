@@ -3,20 +3,35 @@
 @tailwind utilities;
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 body {
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    background-color: #FDFCF8;
+    background-color: var(--bg-color, #FDFCF8);
+    color: var(--text-color, #1A1A1A);
+    transition: background-color 0.4s ease, color 0.4s ease;
 }
 
-/* Custom Scrollbar for "Antigravity" feel */
+/* Smooth global transitions */
+*, *::before, *::after {
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Selection color */
+::selection {
+    background: var(--primary-color, #2EAADC);
+    color: var(--primary-fg, #fff);
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -24,10 +39,83 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(20, 66, 86, 0.1);
-    border-radius: 4px;
+    background: var(--border-color, rgba(0, 0, 0, 0.1));
+    border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(20, 66, 86, 0.2);
+    background: var(--text-muted, rgba(0, 0, 0, 0.2));
+}
+
+/* React Flow overrides for cleaner look */
+.react-flow__controls {
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid var(--border-color, #e5e5e5) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    background: var(--sidebar-bg, #fff) !important;
+    backdrop-filter: blur(12px) !important;
+}
+
+.react-flow__controls-button {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-color, #e5e5e5) !important;
+    fill: var(--sidebar-fg, #666) !important;
+    width: 32px !important;
+    height: 32px !important;
+    padding: 6px !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.react-flow__controls-button:hover {
+    background: var(--sidebar-active-bg, #f0f0f0) !important;
+}
+
+.react-flow__controls-button:last-child {
+    border-bottom: none !important;
+}
+
+.react-flow__controls-button svg {
+    fill: var(--sidebar-fg, #666) !important;
+}
+
+/* Edge styling */
+.react-flow__edge-path {
+    stroke-width: 2 !important;
+}
+
+/* Minimap styling */
+.react-flow__minimap {
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--border-color, #e5e5e5) !important;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Selection box */
+.react-flow__selection {
+    background: var(--primary-color, #2EAADC) !important;
+    opacity: 0.08 !important;
+    border: 1px solid var(--primary-color, #2EAADC) !important;
+    border-radius: 4px !important;
+}
+
+/* Subtle fade-in animation */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+.animate-scale-in {
+    animation: scaleIn 0.2s ease-out;
 }

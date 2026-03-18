@@ -471,8 +471,9 @@ function App() {
 
     if (!isLoaded) {
         return (
-            <div className="w-full h-screen flex items-center justify-center bg-gray-100 text-gray-500">
-                Loading your canvas...
+            <div className="w-full h-screen flex flex-col items-center justify-center gap-3" style={{ backgroundColor: activeTheme.colors.background, color: activeTheme.colors.muted }}>
+                <div className="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin opacity-40" />
+                <span className="text-sm font-medium opacity-50">Loading canvas...</span>
             </div>
         );
     }
@@ -510,8 +511,8 @@ function App() {
             }}
         >
             {error && (
-                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 bg-red-500 text-white px-4 py-2 rounded shadow-lg">
-                    Error: {error}
+                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 bg-red-500/90 text-white px-4 py-2.5 rounded-xl shadow-lg shadow-red-500/20 text-sm font-medium backdrop-blur-sm animate-fade-in">
+                    {error}
                 </div>
             )}
 
@@ -525,22 +526,32 @@ function App() {
                 gridType={gridType} setGridType={setGridType}
             />
 
-            {/* Settings Toggle Button (Bottom Left) */}
-            <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2">
+            {/* Bottom Left Controls */}
+            <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2 animate-fade-in">
                 <button
                     onClick={() => setIsSettingsOpen(true)}
-                    className="p-3 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 border backdrop-blur-md bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--sidebar-border)] hover:brightness-110"
+                    className="p-2.5 rounded-xl shadow-lg shadow-black/[0.04] transition-all duration-200 hover:scale-105 active:scale-95 border"
+                    style={{
+                        backgroundColor: 'var(--sidebar-bg)',
+                        borderColor: 'var(--sidebar-border)',
+                        color: 'var(--sidebar-fg)',
+                    }}
                     title="Settings"
                 >
-                    <SettingsIcon size={24} />
+                    <SettingsIcon size={18} strokeWidth={1.8} />
                 </button>
                 {session && supabase && (
                     <button
                         onClick={() => supabase!.auth.signOut()}
-                        className="p-3 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 border backdrop-blur-md bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] border-[var(--sidebar-border)] hover:brightness-110"
+                        className="p-2.5 rounded-xl shadow-lg shadow-black/[0.04] transition-all duration-200 hover:scale-105 active:scale-95 border"
+                        style={{
+                            backgroundColor: 'var(--sidebar-bg)',
+                            borderColor: 'var(--sidebar-border)',
+                            color: 'var(--sidebar-fg)',
+                        }}
                         title="Sign Out"
                     >
-                        <LogOut size={24} />
+                        <LogOut size={18} strokeWidth={1.8} />
                     </button>
                 )}
             </div>
@@ -579,8 +590,8 @@ function App() {
                     selectionMode={SelectionMode.Partial}
                     defaultEdgeOptions={{
                         type: edgeType,
-                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' },
-                        style: { strokeWidth: 2, stroke: '#b1b1b7' },
+                        markerEnd: { type: MarkerType.ArrowClosed, color: activeTheme.node.border },
+                        style: { strokeWidth: 1.5, stroke: activeTheme.node.border },
                     }}
                     proOptions={{ hideAttribution: true }}
                 >
@@ -589,7 +600,7 @@ function App() {
                         showGrid={showGrid}
                         variant={gridType}
                     />
-                    <Controls position="bottom-right" className="!m-4 !bg-white/90 !backdrop-blur-md !border-white/50 !shadow-xl !rounded-xl overflow-hidden" />
+                    <Controls position="bottom-right" />
                     {menu && (
                         <ContextMenu
                             x={menu.x}

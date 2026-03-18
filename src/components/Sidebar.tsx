@@ -26,6 +26,17 @@ interface SidebarProps {
     setEdgeType: (type: string) => void;
 }
 
+function Tooltip({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="relative group/tip">
+            {children}
+            <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-200 bg-[var(--text-color)] text-[var(--bg-color)] shadow-lg z-[100]">
+                {label}
+            </div>
+        </div>
+    );
+}
+
 export function Sidebar({ onAddNode, toolMode, setToolMode, edgeType, setEdgeType }: SidebarProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
@@ -81,99 +92,97 @@ export function Sidebar({ onAddNode, toolMode, setToolMode, edgeType, setEdgeTyp
         color: 'var(--sidebar-fg)',
     };
 
-    const buttonClass = "p-2 rounded-lg transition-colors relative group border border-transparent hover:border-[var(--sidebar-border)]";
-    const activeClass = "!bg-[var(--sidebar-active-bg)] !text-[var(--sidebar-active-fg)] shadow-sm";
+    const buttonBase = "p-2.5 rounded-xl transition-all duration-200 relative";
+    const buttonHover = "hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)]";
+    const activeClass = "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] shadow-sm";
 
     return (
-        <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-2">
+        <div className="fixed left-3 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-2.5 animate-fade-in">
 
             {/* Tool Toggles */}
             <div
-                className="backdrop-blur-xl border shadow-lg rounded-xl p-1 flex flex-col gap-1 transition-colors duration-300"
+                className="border shadow-lg shadow-black/[0.04] rounded-2xl p-1.5 flex flex-col gap-0.5 transition-colors duration-300"
                 style={containerStyle}
             >
-                <button
-                    onClick={() => setToolMode('select')}
-                    className={clsx(
-                        buttonClass,
-                        toolMode === 'select' && activeClass
-                    )}
-                    title="Select Mode"
-                >
-                    <MousePointer2 size={20} />
-                </button>
-                <button
-                    onClick={() => setToolMode('hand')}
-                    className={clsx(
-                        buttonClass,
-                        toolMode === 'hand' && activeClass
-                    )}
-                    title="Pan Mode"
-                >
-                    <Hand size={20} />
-                </button>
+                <Tooltip label="Select">
+                    <button
+                        onClick={() => setToolMode('select')}
+                        className={clsx(buttonBase, toolMode === 'select' ? activeClass : buttonHover)}
+                    >
+                        <MousePointer2 size={18} strokeWidth={1.8} />
+                    </button>
+                </Tooltip>
+                <Tooltip label="Pan">
+                    <button
+                        onClick={() => setToolMode('hand')}
+                        className={clsx(buttonBase, toolMode === 'hand' ? activeClass : buttonHover)}
+                    >
+                        <Hand size={18} strokeWidth={1.8} />
+                    </button>
+                </Tooltip>
             </div>
 
             {/* Main Tools */}
             <div
-                className="backdrop-blur-xl border shadow-2xl rounded-2xl p-2 flex flex-col gap-2 relative transition-colors duration-300"
+                className="border shadow-lg shadow-black/[0.04] rounded-2xl p-1.5 flex flex-col gap-0.5 relative transition-colors duration-300"
                 style={containerStyle}
             >
 
                 {/* Note */}
-                <div
-                    className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl cursor-grab transition-colors"
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, 'note')}
-                    onClick={() => onAddNode('note')}
-                    title="Sticky Note"
-                >
-                    <FileText size={20} />
-                </div>
+                <Tooltip label="Note">
+                    <div
+                        className={clsx(buttonBase, buttonHover, "cursor-grab active:cursor-grabbing")}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, 'note')}
+                        onClick={() => onAddNode('note')}
+                    >
+                        <FileText size={18} strokeWidth={1.8} />
+                    </div>
+                </Tooltip>
 
                 {/* Text */}
-                <div
-                    className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl cursor-grab transition-colors"
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, 'note', { text: 'Text', color: 'transparent', shadow: 'none' })}
-                    onClick={() => onAddNode('note', { text: 'Text', color: 'transparent', shadow: 'none' })}
-                    title="Text"
-                >
-                    <Type size={20} />
-                </div>
+                <Tooltip label="Text">
+                    <div
+                        className={clsx(buttonBase, buttonHover, "cursor-grab active:cursor-grabbing")}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, 'note', { text: 'Text', color: 'transparent', shadow: 'none' })}
+                        onClick={() => onAddNode('note', { text: 'Text', color: 'transparent', shadow: 'none' })}
+                    >
+                        <Type size={18} strokeWidth={1.8} />
+                    </div>
+                </Tooltip>
 
                 {/* Separator */}
-                <div className="h-px bg-[var(--sidebar-border)] mx-2 opacity-50" />
-
-                {/* Submenu Triggers */}
+                <div className="h-px bg-[var(--sidebar-border)] mx-2 my-0.5 opacity-40" />
 
                 {/* Shapes */}
                 <div
-                    className="relative group disabled-cursor"
+                    className="relative"
                     onMouseEnter={() => setActiveSubmenu('shapes')}
                     onMouseLeave={() => setActiveSubmenu(null)}
                 >
-                    <button className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl w-full transition-colors">
-                        <Square size={20} />
-                    </button>
+                    <Tooltip label="Shapes">
+                        <button className={clsx(buttonBase, buttonHover, "w-full")}>
+                            <Square size={18} strokeWidth={1.8} />
+                        </button>
+                    </Tooltip>
 
-                    {/* Shapes Submenu */}
                     {activeSubmenu === 'shapes' && (
                         <div
-                            className="absolute left-full top-0 ml-2 backdrop-blur-xl border shadow-xl rounded-xl p-2 grid grid-cols-2 gap-2 min-w-[80px]"
+                            className="absolute left-full top-0 ml-2.5 border shadow-xl shadow-black/[0.08] rounded-2xl p-2 grid grid-cols-2 gap-1 min-w-[90px] animate-scale-in"
                             style={containerStyle}
                         >
                             {submenuItems.shapes.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-lg cursor-grab flex justify-center transition-colors"
-                                    draggable
-                                    onDragStart={(e) => handleDragStart(e, item.type, item.data)}
-                                    onClick={() => onAddNode(item.type, item.data)}
-                                    title={item.label}
-                                >
-                                    <item.icon size={18} />
-                                </div>
+                                <Tooltip key={item.id} label={item.label}>
+                                    <div
+                                        className={clsx(buttonBase, buttonHover, "cursor-grab active:cursor-grabbing flex justify-center")}
+                                        draggable
+                                        onDragStart={(e) => handleDragStart(e, item.type, item.data)}
+                                        onClick={() => onAddNode(item.type, item.data)}
+                                    >
+                                        <item.icon size={16} strokeWidth={1.8} />
+                                    </div>
+                                </Tooltip>
                             ))}
                         </div>
                     )}
@@ -181,23 +190,24 @@ export function Sidebar({ onAddNode, toolMode, setToolMode, edgeType, setEdgeTyp
 
                 {/* Lines */}
                 <div
-                    className="relative group"
+                    className="relative"
                     onMouseEnter={() => setActiveSubmenu('lines')}
                     onMouseLeave={() => setActiveSubmenu(null)}
                 >
-                    <button
-                        className={clsx(
-                            "p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl w-full transition-colors",
-                            edgeType !== 'default' && activeClass
-                        )}
-                    >
-                        <ArrowRight size={20} />
-                    </button>
+                    <Tooltip label="Connections">
+                        <button
+                            className={clsx(
+                                buttonBase, buttonHover, "w-full",
+                                edgeType !== 'default' && activeClass
+                            )}
+                        >
+                            <ArrowRight size={18} strokeWidth={1.8} />
+                        </button>
+                    </Tooltip>
 
-                    {/* Lines Submenu */}
                     {activeSubmenu === 'lines' && (
                         <div
-                            className="absolute left-full top-0 ml-2 backdrop-blur-xl border shadow-xl rounded-xl p-2 flex flex-col gap-1 min-w-[120px]"
+                            className="absolute left-full top-0 ml-2.5 border shadow-xl shadow-black/[0.08] rounded-2xl p-1.5 flex flex-col gap-0.5 min-w-[130px] animate-scale-in"
                             style={containerStyle}
                         >
                             {submenuItems.lines.map((item) => (
@@ -205,11 +215,12 @@ export function Sidebar({ onAddNode, toolMode, setToolMode, edgeType, setEdgeTyp
                                     key={item.id}
                                     onClick={() => setEdgeType(item.value)}
                                     className={clsx(
-                                        "p-2 text-sm text-left rounded-lg hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] flex items-center gap-2 transition-colors",
+                                        "px-3 py-2 text-xs font-medium text-left rounded-lg flex items-center gap-2.5 transition-all duration-200",
+                                        buttonHover,
                                         edgeType === item.value && activeClass
                                     )}
                                 >
-                                    <item.icon size={16} />
+                                    <item.icon size={14} strokeWidth={1.8} />
                                     {item.label}
                                 </button>
                             ))}
@@ -218,27 +229,29 @@ export function Sidebar({ onAddNode, toolMode, setToolMode, edgeType, setEdgeTyp
                 </div>
 
                 {/* Table */}
-                <div
-                    className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl cursor-grab transition-colors"
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, 'table')}
-                    onClick={() => onAddNode('table')}
-                    title="Table"
-                >
-                    <Table size={20} />
-                </div>
+                <Tooltip label="Table">
+                    <div
+                        className={clsx(buttonBase, buttonHover, "cursor-grab active:cursor-grabbing")}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, 'table')}
+                        onClick={() => onAddNode('table')}
+                    >
+                        <Table size={18} strokeWidth={1.8} />
+                    </div>
+                </Tooltip>
 
                 {/* Separator */}
-                <div className="h-px bg-[var(--sidebar-border)] mx-2 opacity-50" />
+                <div className="h-px bg-[var(--sidebar-border)] mx-2 my-0.5 opacity-40" />
 
                 {/* Import */}
-                <div
-                    className="p-2 hover:bg-[var(--sidebar-active-bg)] hover:text-[var(--sidebar-active-fg)] rounded-xl cursor-pointer transition-colors"
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Import"
-                >
-                    <Upload size={20} />
-                </div>
+                <Tooltip label="Import">
+                    <div
+                        className={clsx(buttonBase, buttonHover, "cursor-pointer")}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <Upload size={18} strokeWidth={1.8} />
+                    </div>
+                </Tooltip>
                 <input
                     type="file"
                     ref={fileInputRef}

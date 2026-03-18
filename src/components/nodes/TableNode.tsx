@@ -1,6 +1,5 @@
-import { memo, useState } from 'react';
-import { Position, NodeProps, Node, NodeResizeControl, useViewport } from '@xyflow/react';
-import { Settings } from 'lucide-react';
+import { memo } from 'react';
+import { Position, NodeProps, Node, NodeResizeControl } from '@xyflow/react';
 import { SmartHandle } from '../SmartHandle';
 
 type TableNodeData = {
@@ -12,56 +11,68 @@ type TableNodeData = {
 type TableNode = Node<TableNodeData, 'table'>;
 
 export const TableNode = memo(({ id, data, selected }: NodeProps<TableNode>) => {
-    const [isHovered, setIsHovered] = useState(false);
-    const { zoom } = useViewport();
-    const scale = Math.min(2.5, Math.max(1, 1 / zoom));
-
     return (
         <div
-            className="relative group w-full h-full bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex flex-col"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-            style={{ minWidth: '300px', minHeight: '200px' }}
+            className="relative group w-full h-full rounded-xl overflow-hidden shadow-md shadow-black/[0.06] border flex flex-col"
+            style={{
+                minWidth: '300px',
+                minHeight: '200px',
+                backgroundColor: 'var(--node-note-bg, #fff)',
+                borderColor: 'var(--node-border, #e5e5e5)',
+            }}
         >
-            {/* Resize Controls - Visible only when selected */}
             <NodeResizeControl
                 variant={"line" as any}
                 minWidth={300}
                 minHeight={200}
-                className="!opacity-0" // Invisible but interactive
+                className="!opacity-0"
             />
 
-            {/* Corner Resize Handles - Visible when selected */}
             {selected && (
                 <>
-                    <NodeResizeControl variant={"handle" as any} className="!w-3 !h-3 !bg-blue-500 !border-white !rounded-full !absolute !-top-1.5 !-left-1.5 cursor-nwse-resize" style={{ position: 'absolute', top: -6, left: -6 }} />
-                    <NodeResizeControl variant={"handle" as any} className="!w-3 !h-3 !bg-blue-500 !border-white !rounded-full !absolute !-top-1.5 !-right-1.5 cursor-nesw-resize" style={{ position: 'absolute', top: -6, right: -6 }} />
-                    <NodeResizeControl variant={"handle" as any} className="!w-3 !h-3 !bg-blue-500 !border-white !rounded-full !absolute !-bottom-1.5 !-left-1.5 cursor-nesw-resize" style={{ position: 'absolute', bottom: -6, left: -6 }} />
-                    <NodeResizeControl variant={"handle" as any} className="!w-3 !h-3 !bg-blue-500 !border-white !rounded-full !absolute !-bottom-1.5 !-right-1.5 cursor-nwse-resize" style={{ position: 'absolute', bottom: -6, right: -6 }} />
+                    <NodeResizeControl variant={"handle" as any} className="!w-2.5 !h-2.5 !rounded-full !absolute cursor-nwse-resize" style={{ position: 'absolute', top: -5, left: -5, backgroundColor: 'var(--primary-color)', border: '2px solid var(--bg-color)' }} />
+                    <NodeResizeControl variant={"handle" as any} className="!w-2.5 !h-2.5 !rounded-full !absolute cursor-nesw-resize" style={{ position: 'absolute', top: -5, right: -5, backgroundColor: 'var(--primary-color)', border: '2px solid var(--bg-color)' }} />
+                    <NodeResizeControl variant={"handle" as any} className="!w-2.5 !h-2.5 !rounded-full !absolute cursor-nesw-resize" style={{ position: 'absolute', bottom: -5, left: -5, backgroundColor: 'var(--primary-color)', border: '2px solid var(--bg-color)' }} />
+                    <NodeResizeControl variant={"handle" as any} className="!w-2.5 !h-2.5 !rounded-full !absolute cursor-nwse-resize" style={{ position: 'absolute', bottom: -5, right: -5, backgroundColor: 'var(--primary-color)', border: '2px solid var(--bg-color)' }} />
                 </>
             )}
 
-            {/* Selection Border */}
+            {/* Selection Ring */}
             <div
-                className={`absolute inset-0 rounded-lg pointer-events-none z-10 transition-all duration-200 ${selected ? 'border-2 border-blue-500 shadow-md' : 'border border-transparent'
-                    }`}
+                className={`absolute inset-0 rounded-xl pointer-events-none z-10 transition-all duration-200 ${
+                    selected ? 'ring-2 ring-[var(--primary-color)] ring-offset-1' : ''
+                }`}
+                style={{ '--tw-ring-offset-color': 'var(--bg-color)' } as React.CSSProperties}
             />
 
             {/* Header / Label */}
-            <div className="bg-gray-50 border-b border-gray-200 px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider flex justify-between items-center">
-                <span>{data.label || 'Table Data'}</span>
-                <span className="text-[10px] bg-gray-200 px-1.5 py-0.5 rounded text-gray-600">
+            <div
+                className="border-b px-3.5 py-2.5 flex justify-between items-center"
+                style={{
+                    borderColor: 'var(--node-border, #e5e5e5)',
+                    color: 'var(--node-text, #6b7280)',
+                }}
+            >
+                <span className="text-xs font-semibold uppercase tracking-wider opacity-60">{data.label || 'Table Data'}</span>
+                <span
+                    className="text-[10px] px-2 py-0.5 rounded-full font-medium opacity-50"
+                    style={{ backgroundColor: 'var(--sidebar-active-bg, #f3f4f6)' }}
+                >
                     {data.rows?.length || 0} rows
                 </span>
             </div>
 
             {/* Table Content */}
-            <div className="flex-1 overflow-auto custom-scrollbar bg-white">
-                <table className="w-full text-sm text-left text-gray-600">
-                    <thead className="text-xs text-gray-700 uppercase bg-gray-50 sticky top-0 z-0">
+            <div className="flex-1 overflow-auto">
+                <table className="w-full text-sm text-left" style={{ color: 'var(--node-text, #4b5563)' }}>
+                    <thead className="text-[11px] uppercase sticky top-0 z-0" style={{ backgroundColor: 'var(--sidebar-active-bg, #f9fafb)' }}>
                         <tr>
                             {data.headers?.map((header, i) => (
-                                <th key={i} scope="col" className="px-4 py-2 border-b border-gray-100 whitespace-nowrap">
+                                <th
+                                    key={i}
+                                    className="px-3.5 py-2 border-b whitespace-nowrap font-semibold tracking-wider"
+                                    style={{ borderColor: 'var(--node-border, #e5e5e5)' }}
+                                >
                                     {header}
                                 </th>
                             ))}
@@ -69,9 +80,13 @@ export const TableNode = memo(({ id, data, selected }: NodeProps<TableNode>) => 
                     </thead>
                     <tbody>
                         {data.rows?.map((row, i) => (
-                            <tr key={i} className="bg-white border-b hover:bg-gray-50">
+                            <tr key={i} className="transition-colors duration-100 hover:brightness-95">
                                 {row.map((cell, j) => (
-                                    <td key={j} className="px-4 py-2 border-b border-gray-50 whitespace-nowrap">
+                                    <td
+                                        key={j}
+                                        className="px-3.5 py-2 border-b whitespace-nowrap"
+                                        style={{ borderColor: 'var(--node-border, #f3f4f6)' }}
+                                    >
                                         {cell}
                                     </td>
                                 ))}
@@ -79,7 +94,7 @@ export const TableNode = memo(({ id, data, selected }: NodeProps<TableNode>) => 
                         ))}
                         {(!data.rows || data.rows.length === 0) && (
                             <tr>
-                                <td colSpan={data.headers?.length || 1} className="px-4 py-8 text-center text-gray-400 italic">
+                                <td colSpan={data.headers?.length || 1} className="px-4 py-8 text-center italic opacity-30">
                                     No data
                                 </td>
                             </tr>
@@ -88,25 +103,6 @@ export const TableNode = memo(({ id, data, selected }: NodeProps<TableNode>) => 
                 </table>
             </div>
 
-            {/* Settings Icon - Visible on Hover or Selection */}
-            {(selected || isHovered) && (
-                <div
-                    className="absolute -top-3 -right-3 z-20 origin-bottom-left"
-                    style={{ transform: `scale(${scale})` }}
-                >
-                    <button
-                        className="p-1.5 bg-white rounded-full shadow-md border border-gray-200 text-gray-600 hover:text-blue-600 hover:border-blue-200 transition-colors"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('Table Settings clicked');
-                        }}
-                    >
-                        <Settings size={14} />
-                    </button>
-                </div>
-            )}
-
-            {/* Smart Handles for all directions */}
             <SmartHandle nodeId={id} position={Position.Top} isVisible={selected} />
             <SmartHandle nodeId={id} position={Position.Bottom} isVisible={selected} />
             <SmartHandle nodeId={id} position={Position.Left} isVisible={selected} />

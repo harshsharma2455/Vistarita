@@ -50,10 +50,10 @@ const FONT_FAMILIES = {
 
 const SHADOW_OPTIONS = [
     'none',
-    '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)', // Small
-    '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)', // Medium
-    '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', // Large
-    '0 20px 50px rgba(0,0,0,0.1)', // Soft Volumetric (Antigravity)
+    '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)',
+    '0 4px 12px rgba(0, 0, 0, 0.06)',
+    '0 8px 24px rgba(0, 0, 0, 0.08)',
+    '0 16px 40px rgba(0, 0, 0, 0.06)',
 ];
 
 export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
@@ -64,7 +64,6 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const scale = Math.min(2.5, Math.max(1, 1 / zoom));
 
-    // Local state for immediate feedback, should sync with data
     const [showColorMenu, setShowColorMenu] = useState(false);
     const [text, setText] = useState(data.text || '');
     const [color, setColor] = useState(data.color || PASTEL_COLORS[0]);
@@ -86,69 +85,12 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
         setFontFamily(data.fontFamily || 'sans');
     }, [data]);
 
-    // Auto-resize textarea
     useEffect(() => {
         if (textareaRef.current) {
             textareaRef.current.style.height = 'auto';
             textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
         }
     }, [text, isEditing]);
-
-    /*
-    const handleCreateNode = useCallback((direction: 'top' | 'bottom' | 'left' | 'right') => {
-        const currentNode = getNode(id);
-        if (!currentNode) return;
-
-        const offset = 300; // Distance for new node
-        let newPos = { ...currentNode.position };
-        let sourceHandleId = '';
-        let targetHandleId = '';
-
-        if (direction === 'top') {
-            newPos.y -= offset;
-            sourceHandleId = 'source-top';
-            targetHandleId = 'target-bottom';
-        }
-        if (direction === 'bottom') {
-            newPos.y += offset;
-            sourceHandleId = 'source-bottom';
-            targetHandleId = 'target-top';
-        }
-        if (direction === 'left') {
-            newPos.x -= offset;
-            sourceHandleId = 'source-left';
-            targetHandleId = 'target-right';
-        }
-        if (direction === 'right') {
-            newPos.x += offset;
-            sourceHandleId = 'source-right';
-            targetHandleId = 'target-left';
-        }
-
-        const newNodeId = Math.random().toString(36).substr(2, 9);
-        const newNode: NoteNode = {
-            id: newNodeId,
-            type: 'note',
-            position: newPos,
-            data: {
-                text: '',
-                color: color,
-                shadow: shadow
-            },
-        };
-
-        addNodes(newNode);
-        addEdges({
-            id: `e-${id}-${newNodeId}`,
-            source: id,
-            target: newNodeId,
-            sourceHandle: sourceHandleId,
-            targetHandle: targetHandleId,
-            type: 'default',
-            style: { stroke: '#b1b1b7' },
-        });
-    }, [id, getNode, addNodes, addEdges, color, shadow]);
-    */
 
     const handleStyleChange = (key: string, value: any) => {
         if (key === 'color') setColor(value);
@@ -158,45 +100,60 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
         if (key === 'align') setTextAlign(value);
         if (key === 'fontSize') setFontSize(value);
         if (key === 'fontFamily') setFontFamily(value);
-
         updateNodeData(id, { [key]: value });
     };
 
+    const toolbarBtnClass = "p-1.5 rounded-lg transition-colors duration-150";
+    const toolbarBtnActive = "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)]";
+    const toolbarBtnHover = "hover:bg-[var(--sidebar-active-bg)]/50";
+
     return (
         <>
-            {/* Resize Controls - Full Borders */}
+            {/* Resize Controls */}
             <NodeResizeControl variant={"line" as any} position={Position.Top} className="!h-4 !-top-2 !opacity-0 cursor-n-resize" />
             <NodeResizeControl variant={"line" as any} position={Position.Bottom} className="!h-4 !-bottom-2 !opacity-0 cursor-s-resize" />
             <NodeResizeControl variant={"line" as any} position={Position.Left} className="!w-4 !-left-2 !opacity-0 cursor-w-resize" />
             <NodeResizeControl variant={"line" as any} position={Position.Right} className="!w-4 !-right-2 !opacity-0 cursor-e-resize" />
-
-            {/* Resize Controls - Corners */}
             <NodeResizeControl variant={"handle" as any} className="!w-6 !h-6 !-top-3 !-left-3 !opacity-0 absolute top-0 left-0" />
             <NodeResizeControl variant={"handle" as any} className="!w-6 !h-6 !-top-3 !-right-3 !opacity-0 absolute top-0 right-0" />
             <NodeResizeControl variant={"handle" as any} className="!w-6 !h-6 !-bottom-3 !-left-3 !opacity-0 absolute bottom-0 left-0" />
             <NodeResizeControl variant={"handle" as any} className="!w-6 !h-6 !-bottom-3 !-right-3 !opacity-0 absolute bottom-0 right-0" />
 
             {/* Settings Toolbar */}
-            <NodeToolbar isVisible={selected && showSettings} position={Position.Top} className="flex gap-2 p-2 bg-white/90 backdrop-blur-md rounded-xl shadow-xl border border-white/50">
-                {/* Consolidated Color Picker */}
-                <div className="relative border-r border-gray-200 pr-2 mr-2">
+            <NodeToolbar
+                isVisible={selected && showSettings}
+                position={Position.Top}
+                className="flex gap-1 p-1.5 rounded-xl shadow-lg shadow-black/[0.08] border animate-scale-in"
+                style={{
+                    backgroundColor: 'var(--sidebar-bg)',
+                    borderColor: 'var(--sidebar-border)',
+                    color: 'var(--sidebar-fg)',
+                }}
+            >
+                {/* Color Picker */}
+                <div className="relative border-r border-[var(--sidebar-border)] pr-1.5 mr-1">
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowColorMenu(!showColorMenu); }}
-                        className="p-1 rounded hover:bg-gray-100 flex items-center gap-1"
-                        title="Color Palette"
+                        className={`${toolbarBtnClass} ${toolbarBtnHover} flex items-center gap-1`}
                     >
-                        <Palette size={16} color={color} fill={color} />
-                        <ChevronDown size={12} className="text-gray-400" />
+                        <Palette size={14} color={color} fill={color} />
+                        <ChevronDown size={10} className="opacity-40" />
                     </button>
 
                     {showColorMenu && (
-                        <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-xl border border-gray-100 p-2 z-50 flex flex-col gap-2 min-w-[150px]">
-                            <div className="text-xs font-semibold text-gray-400 px-1">Presets</div>
-                            <div className="grid grid-cols-4 gap-1">
+                        <div
+                            className="absolute top-full left-0 mt-2 rounded-xl shadow-xl shadow-black/[0.08] border p-2.5 z-50 flex flex-col gap-2 min-w-[150px] animate-scale-in"
+                            style={{
+                                backgroundColor: 'var(--sidebar-bg)',
+                                borderColor: 'var(--sidebar-border)',
+                            }}
+                        >
+                            <div className="text-[10px] font-semibold uppercase tracking-wider opacity-40 px-0.5">Presets</div>
+                            <div className="grid grid-cols-4 gap-1.5">
                                 {PASTEL_COLORS.map(c => (
                                     <button
                                         key={c}
-                                        className={`w-6 h-6 rounded-full border border-gray-100 ${color === c ? 'ring-2 ring-blue-500 ring-offset-1' : ''}`}
+                                        className={`w-6 h-6 rounded-full border transition-all duration-150 hover:scale-110 ${color === c ? 'ring-2 ring-[var(--primary-color)] ring-offset-1 scale-110' : 'border-[var(--sidebar-border)]'}`}
                                         style={{ backgroundColor: c }}
                                         onClick={() => {
                                             handleStyleChange('color', c);
@@ -205,45 +162,43 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
                                     />
                                 ))}
                             </div>
-                            <div className="border-t border-gray-100 my-1"></div>
-                            <div className="text-xs font-semibold text-gray-400 px-1">Custom</div>
-                            <div className="flex items-center gap-2 px-1">
-                                <input
-                                    type="color"
-                                    value={color}
-                                    onChange={(e) => handleStyleChange('color', e.target.value)}
-                                    className="w-full h-8 cursor-pointer rounded overflow-hidden"
-                                />
-                            </div>
+                            <div className="h-px bg-[var(--sidebar-border)] opacity-40" />
+                            <div className="text-[10px] font-semibold uppercase tracking-wider opacity-40 px-0.5">Custom</div>
+                            <input
+                                type="color"
+                                value={color}
+                                onChange={(e) => handleStyleChange('color', e.target.value)}
+                                className="w-full h-7 cursor-pointer rounded-lg overflow-hidden border-none"
+                            />
                         </div>
                     )}
                 </div>
 
                 {/* Text Formatting */}
-                <div className="flex gap-1 border-r border-gray-200 pr-2 text-gray-600">
-                    <button onClick={() => handleStyleChange('bold', !isBold)} className={`p-1 rounded hover:bg-gray-100 ${isBold ? 'bg-gray-200 text-black' : ''}`}><Bold size={16} /></button>
-                    <button onClick={() => handleStyleChange('italic', !isItalic)} className={`p-1 rounded hover:bg-gray-100 ${isItalic ? 'bg-gray-200 text-black' : ''}`}><Italic size={16} /></button>
+                <div className="flex gap-0.5 border-r border-[var(--sidebar-border)] pr-1.5">
+                    <button onClick={() => handleStyleChange('bold', !isBold)} className={`${toolbarBtnClass} ${isBold ? toolbarBtnActive : toolbarBtnHover}`}><Bold size={14} /></button>
+                    <button onClick={() => handleStyleChange('italic', !isItalic)} className={`${toolbarBtnClass} ${isItalic ? toolbarBtnActive : toolbarBtnHover}`}><Italic size={14} /></button>
                 </div>
 
-                {/* Numeric Font Size */}
-                <div className="flex items-center gap-1 border-r border-gray-200 pr-2 text-gray-600">
+                {/* Font Size */}
+                <div className="flex items-center gap-1 border-r border-[var(--sidebar-border)] pr-1.5">
                     <input
                         type="number"
                         min={12}
                         max={72}
                         value={fontSize}
                         onChange={(e) => handleStyleChange('fontSize', parseInt(e.target.value))}
-                        className="w-12 p-1 text-sm border border-gray-200 rounded text-center focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                        className="w-10 p-1 text-xs border border-[var(--sidebar-border)] rounded-lg text-center bg-transparent focus:ring-1 focus:ring-[var(--primary-color)] outline-none"
                     />
-                    <span className="text-xs text-gray-400">px</span>
+                    <span className="text-[10px] opacity-40">px</span>
                 </div>
 
-                {/* Font Family Dropdown */}
-                <div className="flex items-center border-r border-gray-200 pr-2 text-gray-600">
+                {/* Font Family */}
+                <div className="flex items-center border-r border-[var(--sidebar-border)] pr-1.5">
                     <select
                         value={fontFamily}
                         onChange={(e) => handleStyleChange('fontFamily', e.target.value)}
-                        className="p-1 text-sm bg-transparent border-none outline-none focus:ring-0 cursor-pointer w-20"
+                        className="p-1 text-xs bg-transparent border-none outline-none focus:ring-0 cursor-pointer w-16 opacity-70"
                     >
                         <option value="sans">Sans</option>
                         <option value="serif">Serif</option>
@@ -252,47 +207,50 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
                 </div>
 
                 {/* Alignment */}
-                <div className="flex gap-1 text-gray-600">
-                    <button onClick={() => handleStyleChange('align', 'left')} className={`p-1 rounded hover:bg-gray-100 ${textAlign === 'left' ? 'bg-gray-200 text-black' : ''}`}><AlignLeft size={16} /></button>
-                    <button onClick={() => handleStyleChange('align', 'center')} className={`p-1 rounded hover:bg-gray-100 ${textAlign === 'center' ? 'bg-gray-200 text-black' : ''}`}><AlignCenter size={16} /></button>
-                    <button onClick={() => handleStyleChange('align', 'right')} className={`p-1 rounded hover:bg-gray-100 ${textAlign === 'right' ? 'bg-gray-200 text-black' : ''}`}><AlignRight size={16} /></button>
+                <div className="flex gap-0.5">
+                    <button onClick={() => handleStyleChange('align', 'left')} className={`${toolbarBtnClass} ${textAlign === 'left' ? toolbarBtnActive : toolbarBtnHover}`}><AlignLeft size={14} /></button>
+                    <button onClick={() => handleStyleChange('align', 'center')} className={`${toolbarBtnClass} ${textAlign === 'center' ? toolbarBtnActive : toolbarBtnHover}`}><AlignCenter size={14} /></button>
+                    <button onClick={() => handleStyleChange('align', 'right')} className={`${toolbarBtnClass} ${textAlign === 'right' ? toolbarBtnActive : toolbarBtnHover}`}><AlignRight size={14} /></button>
                 </div>
             </NodeToolbar>
 
-            {/* Settings Toggle Button (Top Right) */}
-            {
-                selected && (
-                    <div
-                        className="absolute -top-3 -right-3 z-50 origin-bottom-left"
-                        style={{ transform: `scale(${scale})` }}
+            {/* Settings Toggle Button */}
+            {selected && (
+                <div
+                    className="absolute -top-3 -right-3 z-50 origin-bottom-left"
+                    style={{ transform: `scale(${scale})` }}
+                >
+                    <button
+                        onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}
+                        className="p-1.5 rounded-full shadow-md border transition-all duration-200 hover:scale-110"
+                        style={{
+                            backgroundColor: 'var(--sidebar-bg)',
+                            borderColor: 'var(--sidebar-border)',
+                            color: 'var(--sidebar-fg)',
+                        }}
                     >
-                        <button
-                            onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}
-                            className="p-1.5 bg-white rounded-full shadow-md text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors border border-gray-100"
-                        >
-                            <Settings size={14} />
-                        </button>
-                    </div>
-                )
-            }
+                        <Settings size={12} strokeWidth={1.8} />
+                    </button>
+                </div>
+            )}
 
             {/* Main Node Content */}
             <div className="relative w-full h-full group">
-                {/* Selection/Border Overlay - Separated from shadow to avoid conflict */}
                 <div
-                    className={`absolute inset-0 rounded-2xl pointer-events-none z-10 ${selected ? 'border-2 border-blue-500' : 'border border-black/10 transition-colors duration-300'
-                        }`}
+                    className={`absolute inset-0 rounded-2xl pointer-events-none z-10 transition-all duration-200 ${
+                        selected ? 'ring-2 ring-[var(--primary-color)] ring-offset-1' : 'border border-black/[0.06]'
+                    }`}
+                    style={{ '--tw-ring-offset-color': 'var(--bg-color)' } as React.CSSProperties}
                 />
 
                 <div
-                    className="w-full h-full rounded-2xl overflow-hidden"
+                    className="w-full h-full rounded-2xl overflow-hidden transition-shadow duration-300"
                     style={{
                         backgroundColor: color,
                         boxShadow: shadow,
                     }}
                     onDoubleClick={() => setIsEditing(true)}
                 >
-                    {/* Smart Handles for all directions */}
                     <SmartHandle nodeId={id} position={Position.Top} isVisible={selected} />
                     <SmartHandle nodeId={id} position={Position.Bottom} isVisible={selected} />
                     <SmartHandle nodeId={id} position={Position.Left} isVisible={selected} />
@@ -302,8 +260,9 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
                         {isEditing ? (
                             <textarea
                                 ref={textareaRef}
-                                className="w-full h-full bg-transparent border-none resize-none focus:ring-0 text-gray-800 font-medium leading-relaxed outline-none"
+                                className="w-full h-full bg-transparent border-none resize-none focus:ring-0 font-medium leading-relaxed outline-none"
                                 style={{
+                                    color: 'var(--node-text, #374151)',
                                     fontWeight: isBold ? 'bold' : 'normal',
                                     fontStyle: isItalic ? 'italic' : 'normal',
                                     textAlign: textAlign,
@@ -323,8 +282,9 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
                             />
                         ) : (
                             <div
-                                className="w-full h-full whitespace-pre-wrap text-gray-800 font-medium leading-relaxed"
+                                className="w-full h-full whitespace-pre-wrap font-medium leading-relaxed"
                                 style={{
+                                    color: 'var(--node-text, #374151)',
                                     fontWeight: isBold ? 'bold' : 'normal',
                                     fontStyle: isItalic ? 'italic' : 'normal',
                                     textAlign: textAlign,
@@ -332,7 +292,7 @@ export function NoteNode({ id, data, selected }: NodeProps<NoteNode>) {
                                     fontFamily: FONT_FAMILIES[fontFamily || 'sans'],
                                 }}
                             >
-                                {text || <span className="text-black/20 italic">Double click to edit</span>}
+                                {text || <span className="opacity-20 italic">Double click to edit</span>}
                             </div>
                         )}
                     </div>
